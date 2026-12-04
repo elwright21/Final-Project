@@ -1,0 +1,27 @@
+---
+title: "Final_Project_Proposal"
+format: html
+---
+
+## Websites Used
+
+
+## Variables in the CSV: 
+
+- movie: Name of the movie
+- year: Year the movie was released
+- character: Character Owen Wilson plays in the movie
+- release_date : Date the movie was released
+- director: Movie Director
+- movie_duration: Length of the movie
+- timestamp: Time of the wow in the movie
+- full_line: Dialogue spoken during the Wow
+- current_wow_in_movie: Which number wow it is in the movie
+- total_wows_in_movie: How many Wows Owen Wilson says in the movie
+- video: Link to video clip of the wow
+- rating: 
+- genre: 
+- Metascore: 
+- IMDb: 
+
+## Questions to Address
