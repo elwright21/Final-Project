@@ -83,7 +83,7 @@ movies <- wow |>
 ```{r}
 omdb <- tibble(
   rating = character(),
-  genre = charecter(),
+  genre = character(),
   movie = character(),
   Metascore = double(),
   imdbRating = double())
@@ -111,8 +111,8 @@ for(i in 1:nrow(movies)) {
 
   omdb <- bind_rows(omdb, tibble(
     movie = movies$movie[i],
-    rating = details$rating,
-    genre = details$genre,
+    rating = details$Rated,
+    genre = details$Genre,
     Metascore = as.numeric(details$Metascore),
     imdbRating = as.numeric(details$imdbRating)
   ))
