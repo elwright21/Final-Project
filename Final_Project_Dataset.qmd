@@ -85,6 +85,7 @@ omdb <- tibble(
   rating = character(),
   genre = character(),
   movie = character(),
+  actors = character(),
   Metascore = double(),
   imdbRating = double())
 ```
@@ -113,6 +114,7 @@ for(i in 1:nrow(movies)) {
     movie = movies$movie[i],
     rating = details$Rated,
     genre = details$Genre,
+    actors = details$Actors,
     Metascore = as.numeric(details$Metascore),
     imdbRating = as.numeric(details$imdbRating)
   ))
@@ -120,6 +122,23 @@ for(i in 1:nrow(movies)) {
 ```
 
 ```{r}
-wow <- wow |>
-  left_join(omdb, by = "movie")
+omdb_owenwilson <- omdb |>
+  filter(str_detect(actors, "Owen Wilson")) 
+
+wow_movies <- omdb |>
+  filter(movie %in% wow$movie)
 ```
+
+
+```{r}
+wow_full <- wow |>
+  left_join(wow_movies, by = "movie") |>
+  left_join(omdb_owenwilson, by = "movie")
+```
+
+
+>> Cars - 6 wows?
+>> You, Me and Dupree - 3 wows?
+>> Marley & ME - 6 wows?
+>> The Royal Tenenbaums - 1
+>> Starsky and Hutch - 2
