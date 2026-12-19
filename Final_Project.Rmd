@@ -170,7 +170,6 @@ observe({
 ```
 
 
-=====================
 
 ```{r, echo=FALSE}
 inputPanel(
