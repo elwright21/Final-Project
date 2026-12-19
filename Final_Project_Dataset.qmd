@@ -134,6 +134,8 @@ wow_movies <- omdb |>
 wow_full <- wow |>
   left_join(wow_movies, by = "movie") |>
   left_join(omdb_owenwilson, by = "movie")
+
+write_csv(wow_full, "wow_full.csv")
 ```
 
 
