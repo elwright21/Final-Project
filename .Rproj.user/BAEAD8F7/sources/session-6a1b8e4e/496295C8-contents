@@ -1,0 +1,60 @@
+---
+title: "Homework 5 - Part (c)"
+output: flexdashboard::flex_dashboard
+runtime: shiny
+---
+
+
+```{r global, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+Penguins
+==========================
+
+Inputs {.sidebar}
+-------------------------
+
+```{r, echo=FALSE}
+library(stats)
+penguins <- penguins
+ 
+inputPanel(
+  selectInput("xaxis", label = "x-axis variable:",
+    choices = c("Bill Length" = "bill_len",
+                "Bill Depth" = "bill_dep",
+                "Body Mass" = "body_mass")))
+inputPanel(
+  selectInput(
+    "species",
+    label = "species",
+    choices = c("Adelie",
+                "Chinstrap",
+                "Gentoo")
+    )
+  )
+
+```
+
+Column 
+-------------------------
+
+```{r, echo = FALSE}
+renderPlot({
+  penguins |>
+  filter(species == input$species) |>
+  ggplot(aes(x = .data[[input$xaxis]], y = flipper_len, color = sex)) +
+  geom_point() + 
+  labs(y = "Flipper Length")
+}) 
+
+renderPlot({
+  penguins|>
+  ggplot(aes(y=body_mass, x = .data[[input$xaxis]], color = sex)) +
+    geom_point()
+})
+```
+
+
+

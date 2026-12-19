@@ -5,23 +5,23 @@
     "type": "r_markdown",
     "hash": "0",
     "contents": "",
-    "dirty": true,
+    "dirty": false,
     "created": 1797700579274.0,
     "source_on_save": false,
     "relative_order": 5,
     "properties": {
         "source_window_id": "",
         "Source": "Source",
-        "cursorPosition": "15,9",
+        "cursorPosition": "1,21",
         "scrollLine": "0",
         "chunk_output_type": "console"
     },
     "folds": "",
-    "lastKnownWriteTime": 1797700733,
+    "lastKnownWriteTime": 1797703308,
     "encoding": "UTF-8",
     "collab_server": "",
     "source_window": "",
-    "last_content_update": 1797700942150,
+    "last_content_update": 1797703308936,
     "read_only": false,
     "read_only_alternatives": []
 }
