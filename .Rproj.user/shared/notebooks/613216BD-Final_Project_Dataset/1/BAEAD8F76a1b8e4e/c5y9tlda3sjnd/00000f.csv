@@ -1,0 +1,5 @@
+"0","omdb_owenwilson <- omdb |>"
+"0","  filter(str_detect(actors, ""Owen Wilson"")) "
+"0",""
+"0","wow_movies <- omdb |>"
+"0","  filter(movie %in% wow$movie)"

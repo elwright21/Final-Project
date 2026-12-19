@@ -1,0 +1,18 @@
+---
+title: "cecilia_work"
+output: html_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r}
+library(ggplot2)
+library(ggridges)
+library(tidyverse)
+library(dplyr)
+
+wow <- read.csv("~/Documents/DATA SCIENCE 264/Projects/final_project/wow.csv")
+
+view(wow)
+```
+
