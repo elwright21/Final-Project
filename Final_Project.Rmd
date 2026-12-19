@@ -12,9 +12,12 @@ library(httr2)
 library(httr)
 library(tidycensus)
 library(flexdashboard)
+library(ggridges)
+library(ggplot2)
 ```
 
 ```{r}
+#| include: FALSE
 #function to get data from the API
 get_wows <- function() {
   #gets the 91 "wows" in order
@@ -29,6 +32,7 @@ get_wows <- function() {
 ```
 
 ```{r}
+#| include: FALSE
 # function to turn the API list into a tibble
 make_wow_data <- function(details) {
 
@@ -67,6 +71,7 @@ make_wow_data <- function(details) {
 ```
 
 ```{r}
+#| include: FALSE
 wow_details <- get_wows()
 
 wow <- make_wow_data(wow_details)
@@ -77,11 +82,13 @@ write_csv(wow, "wow.csv")
 ```
 
 ```{r}
+#| include: FALSE
 movies <- wow |>
   distinct(movie, year)
 ```
 
 ```{r}
+#| include: FALSE
 omdb <- tibble(
   rating = character(),
   genre = character(),
@@ -92,6 +99,7 @@ omdb <- tibble(
 ```
 
 ```{r}
+#| include: FALSE
 omdb_api_key <- readLines("omdb_api_key")
 
 for(i in 1:nrow(movies)) {
@@ -123,6 +131,7 @@ for(i in 1:nrow(movies)) {
 ```
 
 ```{r}
+#| include: FALSE
 omdb_owenwilson <- omdb |>
   filter(str_detect(actors, "Owen Wilson")) 
 
@@ -132,53 +141,57 @@ wow_movies <- omdb |>
 
 
 ```{r}
+#| include: FALSE
 wow_full <- wow |>
   left_join(wow_movies, by = "movie") |>
   left_join(omdb_owenwilson, by = "movie")
 ```
 
 ```{r}
-ui <- fluidPage(
-  titlePanel("My Flexdashboard"),
+#| include: FALSE
 
-  # Main dashboard content
-  h2("Welcome to the Dashboard"),
+observe({
+  showModal(
+    modalDialog(
+      title = "Welcome!",
 
-  # Timer that checks every 10 seconds
-  tags$script(HTML("
-    setInterval(function() {
-      Shiny.setInputValue('random_check',
-        Math.random());
-    }, 10000);
-  ")),
+      tags$iframe(
+        src = "https://videos.ctfassets.net/bs8ntwkklfua/3SPyY9xmnfKYLqDF9v1YuG/7b5c5abb0bd0b98dc84b25a39f5fadbe/The_Haunting_Wow_3_720p.mp4",
+        width = "100%",
+        height = "315",
+        allowfullscreen = TRUE
+      ),
 
-  uiOutput("video_popup")
-)
-
-server <- function(input, output, session) {
-
-  observeEvent(input$random_check, {
-
-    # 20% chance of showing a video
-    if (runif(1) < 1) {
-
-      showModal(
-        modalDialog(
-          title = "Wow!",
-          tags$iframe(
-            src = "https://videos.ctfassets.net/bs8ntwkklfua/7AUtahGti2EMClGmW1rrZP/96e65cd64cce56684670c996ee94afd1/Bottle_Rocket_Wow_1_720p.mp4",
-            width = "100%",
-            height = "315",
-            frameborder = "0",
-            allow = "autoplay; encrypted-media",
-            allowfullscreen = TRUE
-          ),
-          easyClose = TRUE,
-          footer = modalButton("Close")
-        )
-      )
-    }
-  })
-}
+      easyClose = TRUE,
+      footer = modalButton("Close")
+    )
+  )
+})
 ```
 
+
+=====================
+
+```{r, echo=FALSE}
+inputPanel(
+  selectInput("variable", label = "Variable: ",
+              choices = c("genre.x", "rating.x", "year"), selected = "genre.x")
+)
+```
+
+Column 
+-------------------------
+
+### Time of Wow in movie
+
+```{r echo = FALSE}
+renderPlot({
+  ggplot(wow_full, aes(x = timestamp, y = .data[[input$variable]])) +
+           geom_density_ridges(alpha = 0.7) +
+    labs(x = "Time of WOW in the Movie",
+      y = input$variable,
+      title = "Distribution of WOW Moments"
+    ) +
+    theme_minimal()
+})
+```
