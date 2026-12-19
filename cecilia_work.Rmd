@@ -1,0 +1,12 @@
+---
+title: "cecilia_work"
+output: html_document
+---
+
+```{r}
+library(ggplot2)
+library(ggridges)
+library(tidyverse)
+library(dplyr)
+```
+

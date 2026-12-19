@@ -1,0 +1,5 @@
+"0","wow_full <- wow |>"
+"0","  left_join(wow_movies, by = ""movie"") |>"
+"0","  left_join(omdb_owenwilson, by = ""movie"")"
+"0",""
+"0","write_csv(wow_full, ""wow_full.csv"")"

@@ -1,0 +1,7 @@
+"0","omdb <- tibble("
+"0","  rating = character(),"
+"0","  genre = character(),"
+"0","  movie = character(),"
+"0","  actors = character(),"
+"0","  Metascore = double(),"
+"0","  imdbRating = double())"
