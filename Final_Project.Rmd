@@ -95,7 +95,7 @@ For our website, we joined data from the Owen Wilson Wow API, the Open Movie Dat
 </p>
 
 <p>
-As big fans of Owen Wilson and his signature catchphrase (“wow”), we aim to look at how his use of “wow” has changed over time.
+As big fans of Owen Wilson and his signature catchphrase (“wow”), we aim to look at how his use of “wow” has changed over time and if him saying "wow" has an effect on how well a movie does.
 </p>
 
 
