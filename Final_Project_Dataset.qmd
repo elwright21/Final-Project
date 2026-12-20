@@ -11,7 +11,37 @@ library(stringr)
 library(httr2)
 library(httr)
 library(tidycensus)
+library(readr)
+install.packages("data.table")
+install.packages("R.utils")
+library(data.table)
 ```
+
+```{r}
+download.file(
+  "https://datasets.imdbws.com/title.principals.tsv.gz",
+  "title.principals.tsv.gz",
+  mode = "wb"
+)
+```
+
+```{r}
+all_movies <- fread(
+  "title.principals.tsv.gz",
+  select = c("tconst", "nconst", "category"),
+  quote = "",
+  fill = TRUE
+)
+```
+
+```{r}
+owen_id <- "nm0005562"
+
+ow_movies <- all_movies |>
+  filter(nconst == owen_id, category == "actor") |>
+  distinct(tconst)
+```
+
 
 ```{r}
 #function to get data from the API
@@ -34,11 +64,7 @@ make_wow_data <- function(details) {
   # creating tibble that includes the variables of interest
   wow <- tibble(
     movie = character(), 
-    year = double(), 
     character = character(), 
-    release_date = character(),
-    director = character(), 
-    movie_duration = character(), 
     timestamp = character(),
     full_line = character(),
     current_wow_in_movie = double(),
@@ -49,16 +75,12 @@ make_wow_data <- function(details) {
   # use for loop to fill in the next row of the tibble for each wow
   for(i in 1:length(details)) {
     wow[i, 1] <- details[[i]]$movie
-    wow[i, 2] <- as.numeric(details[[i]]$year)
-    wow[i, 3] <- details[[i]]$character
-    wow[i, 4] <- details[[i]]$release_date
-    wow[i, 5] <- details[[i]]$director
-    wow[i, 6] <- details[[i]]$movie_duration
-    wow[i, 7] <- details[[i]]$timestamp
-    wow[i, 8] <- details[[i]]$full_line
-    wow[i, 9] <- as.numeric(details[[i]]$current_wow_in_movie)
-    wow[i, 10] <- as.numeric(details[[i]]$total_wows_in_movie)
-    wow[i, 11] <- details[[i]]$video[["720p"]]
+    wow[i, 2] <- details[[i]]$character
+    wow[i, 3] <- details[[i]]$timestamp
+    wow[i, 4] <- details[[i]]$full_line
+    wow[i, 5] <- as.numeric(details[[i]]$current_wow_in_movie)
+    wow[i, 6] <- as.numeric(details[[i]]$total_wows_in_movie)
+    wow[i, 7] <- details[[i]]$video[["720p"]]
   }
 
   return(wow)
@@ -70,30 +92,34 @@ wow_details <- get_wows()
 
 wow <- make_wow_data(wow_details)
 
-wow
-
 write_csv(wow, "wow.csv")
 ```
 
 ```{r}
-movies <- wow |>
-  distinct(movie, year)
-```
-
-```{r}
 omdb <- tibble(
+  imdbID = character(),
   rating = character(),
   genre = character(),
   movie = character(),
   actors = character(),
+  type = character(),
   Metascore = double(),
-  imdbRating = double())
+  imdbRating = double(),
+  rottenTomatoes = double(),
+  director = character(),
+  movie_duration = character(),
+  year = double(),
+  release_date = character()
+)
 ```
 
 ```{r}
 omdb_api_key <- readLines("omdb_api_key")
+```
 
-for(i in 1:nrow(movies)) {
+
+```{r}
+for(i in 1:nrow(ow_movies)) {
 
   url <- "https://www.omdbapi.com/"
 
@@ -103,37 +129,118 @@ for(i in 1:nrow(movies)) {
     url,
     query = list(
       apikey = omdb_api_key,
-      t = movies$movie[i],
-      y = movies$year[i]
+      i = ow_movies$tconst[i]
     )
   )
 
   details <- content(onemovie, "parsed")
 
-  omdb <- bind_rows(omdb, tibble(
-    movie = movies$movie[i],
-    rating = details$Rated,
-    genre = details$Genre,
-    actors = details$Actors,
-    Metascore = as.numeric(details$Metascore),
-    imdbRating = as.numeric(details$imdbRating)
-  ))
+  if(details$Response == "True") {
+
+    rotten <- NA_real_
+
+    if(!is.null(details$Ratings)) {
+      if(length(details$Ratings) > 0) {
+        for(j in 1:length(details$Ratings)) {
+          if(details$Ratings[[j]]$Source == "Rotten Tomatoes") {
+            rotten <- as.numeric(str_remove(details$Ratings[[j]]$Value, "%"))
+          }
+        }
+      }
+    }
+
+    omdb <- bind_rows(omdb, tibble(
+      imdbID = ow_movies$tconst[i],
+      rating = details$Rated,
+      genre = details$Genre,
+      movie = details$Title,
+      actors = details$Actors,
+      type = details$Type,
+      Metascore = as.numeric(na_if(details$Metascore, "N/A")),
+      imdbRating = as.numeric(na_if(details$imdbRating, "N/A")),
+      rottenTomatoes = rotten,
+      director = details$Director,
+      movie_duration = details$Runtime,
+      year = as.numeric(str_extract(details$Year, "\\d{4}")),
+      release_date = details$Released
+    ))
+
+  } else {
+
+    omdb <- bind_rows(omdb, tibble(
+      imdbID = ow_movies$tconst[i],
+      rating = NA_character_,
+      genre = NA_character_,
+      movie = NA_character_,
+      actors = NA_character_,
+      type = NA_character_,
+      Metascore = NA_real_,
+      imdbRating = NA_real_,
+      rottenTomatoes = NA_real_,
+      director = NA_character_,
+      movie_duration = NA_character_,
+      year = NA_real_,
+      release_date = NA_character_
+    ))
+
+  }
 }
 ```
 
 ```{r}
-omdb_owenwilson <- omdb |>
-  filter(str_detect(actors, "Owen Wilson")) 
-
-wow_movies <- omdb |>
-  filter(movie %in% wow$movie)
+omdb <- omdb |>
+  filter(type == "movie",
+         !str_detect(genre, "Short"))
 ```
 
 
 ```{r}
-wow_full <- wow |>
-  left_join(wow_movies, by = "movie") |>
-  left_join(omdb_owenwilson, by = "movie")
+wow_full <- omdb |>
+  left_join(wow, by = "movie")
+
+wow_full <- wow_full |>
+  mutate(current_wow_in_movie = replace_na(current_wow_in_movie, 0),
+         total_wows_in_movie = replace_na(total_wows_in_movie, 0),
+         year = ifelse(is.na(year), as.numeric(str_extract(release_date, "\\d{4}")),year))
+
+wow_full <- wow_full |>
+  group_by(movie) |>
+  filter(total_wows_in_movie != 0 | row_number() == 1) |>
+  ungroup()
+
+wow_full <- wow_full |>
+  mutate(
+    character = case_when(
+      movie == "Anaconda" ~ "Gary Dixon",
+      movie == "Armageddon" ~ "Oscar Choi",
+      movie == "Permanent Midnight" ~ "Nicky",
+      movie == "The Minus Man" ~ "Vann Siegert",
+      movie == "Behind Enemy Lines" ~ "Chris Burnett",
+      movie == "The Royal Tenenbaums" ~ "Eli Cash",
+      movie == "Meet the Fockers" ~ "Kevin Rawley",
+      movie == "The Life Aquatic with Steve Zissou" ~ "Ned Plimpton",
+      movie == "The Wendell Baker Story" ~ "Neil King",
+      movie == "Fantastic Mr. Fox" ~ "Coach Skip",
+      movie == "Marry Me" ~ "Charlie Gilbert",
+      movie == "Bliss" ~ "Greg Wittle",
+      movie == "Night at the Museum: Battle of the Smithsonian" ~ "Jedediah",
+      movie == "How Do You Know" ~ "Matty Reynolds",
+      movie == "Secret Headquarters" ~ "Jack Kincaid",
+      movie == "Paint" ~ "Carl Nargle",
+      movie == "Zoolander 2" ~ "Hansel",
+      movie == "Haunted Mansion" ~ "Kent",
+      movie == "She's Funny That Way" ~ "Arnold Albertson",
+      movie == "Inherent Vice" ~ "Coy Harlingen",
+      movie == "Masterminds" ~ "Steve Chambers",
+      movie == "Wonder" ~ "Nate Pullman",
+      movie == "Charlie the Wonderdog" ~ "Charlie",
+      movie == "Lost in London" ~ "Himself",
+      movie == "Runner" ~ "Ben Bishop",
+      movie == "Rolling Loud" ~ "Hank",
+      movie == "Focker-In-Law" ~ "Kevin Rawley",
+      TRUE ~ character
+    )
+  )
 
 write_csv(wow_full, "wow_full.csv")
 ```
