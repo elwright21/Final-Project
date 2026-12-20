@@ -18,183 +18,83 @@ library(ggplot2)
 
 ```{r}
 #| include: FALSE
-#function to get data from the API
-get_wows <- function() {
-  #gets the 91 "wows" in order
-  url <- "https://owen-wilson-wow-api.onrender.com/wows/ordered/0-90"
-  #GET request to the API
-  response <- GET(url)
-  #convert API response into a list of R objects
-  details <- content(response, "parsed")
-  #return the retrieved data
-  return(details)
-}
+
+wow <- read.csv("wow_full.csv")
 ```
 
-```{r}
-#| include: FALSE
-# function to turn the API list into a tibble
-make_wow_data <- function(details) {
-
-  # creating tibble that includes the variables of interest
-  wow <- tibble(
-    movie = character(), 
-    year = double(), 
-    character = character(), 
-    release_date = character(),
-    director = character(), 
-    movie_duration = character(), 
-    timestamp = character(),
-    full_line = character(),
-    current_wow_in_movie = double(),
-    total_wows_in_movie = double(),
-    video = character()
-  )
-
-  # use for loop to fill in the next row of the tibble for each wow
-  for(i in 1:length(details)) {
-    wow[i, 1] <- details[[i]]$movie
-    wow[i, 2] <- as.numeric(details[[i]]$year)
-    wow[i, 3] <- details[[i]]$character
-    wow[i, 4] <- details[[i]]$release_date
-    wow[i, 5] <- details[[i]]$director
-    wow[i, 6] <- details[[i]]$movie_duration
-    wow[i, 7] <- details[[i]]$timestamp
-    wow[i, 8] <- details[[i]]$full_line
-    wow[i, 9] <- as.numeric(details[[i]]$current_wow_in_movie)
-    wow[i, 10] <- as.numeric(details[[i]]$total_wows_in_movie)
-    wow[i, 11] <- details[[i]]$video[["720p"]]
-  }
-
-  return(wow)
-}
-```
-
-```{r}
-#| include: FALSE
-wow_details <- get_wows()
-
-wow <- make_wow_data(wow_details)
-
-wow
-
-write_csv(wow, "wow.csv")
-```
-
-```{r}
-#| include: FALSE
-movies <- wow |>
-  distinct(movie, year)
-```
-
-```{r}
-#| include: FALSE
-omdb <- tibble(
-  rating = character(),
-  genre = character(),
-  movie = character(),
-  actors = character(),
-  Metascore = double(),
-  imdbRating = double())
-```
-
-```{r}
-#| include: FALSE
-omdb_api_key <- readLines("omdb_api_key")
-
-for(i in 1:nrow(movies)) {
-
-  url <- "https://www.omdbapi.com/"
-
-  Sys.sleep(0.5)
-
-  onemovie <- GET(
-    url,
-    query = list(
-      apikey = omdb_api_key,
-      t = movies$movie[i],
-      y = movies$year[i]
-    )
-  )
-
-  details <- content(onemovie, "parsed")
-
-  omdb <- bind_rows(omdb, tibble(
-    movie = movies$movie[i],
-    rating = details$Rated,
-    genre = details$Genre,
-    actors = details$Actors,
-    Metascore = as.numeric(details$Metascore),
-    imdbRating = as.numeric(details$imdbRating),
-    imdbID = details$imdbID,
-    rottenTomatoes = details$Ratings |>
-  keep(\(x) x$Source == "Rotten Tomatoes") |>
-  map_chr(\(x) x$Value) |>
-  first(default = NA_character_)
-  ))
-}
-```
-
-```{r}
-#| include: FALSE
-omdb_owenwilson <- omdb |>
-  filter(str_detect(actors, "Owen Wilson")) 
-
-wow_movies <- omdb |>
-  filter(movie %in% wow$movie)
-```
-
-
-```{r}
-#| include: FALSE
-wow_full <- wow |>
-  left_join(wow_movies, by = "movie") |>
-  left_join(omdb_owenwilson, by = "movie")
-```
-
-```{r}
-#| include: FALSE
+```{r, echo=FALSE}
+library(shiny)
+library(htmltools)
 
 observe({
+
+  invalidateLater(30000, session)
+
+  random_wow <- wow |>
+    filter(!is.na(video), video != "") |>
+    distinct(movie, video) |>
+    slice_sample(n = 1)
+
   showModal(
     modalDialog(
-      title = "Welcome!",
+      title = paste("Random WOW:", random_wow$movie[1]),
 
-      tags$iframe(
-        src = "https://videos.ctfassets.net/bs8ntwkklfua/3SPyY9xmnfKYLqDF9v1YuG/7b5c5abb0bd0b98dc84b25a39f5fadbe/The_Haunting_Wow_3_720p.mp4",
-        width = "100%",
-        height = "315",
-        allowfullscreen = TRUE
+      tags$video(
+        src = random_wow$video[1],
+        type = "video/mp4",
+        controls = NA,
+        autoplay = NA,
+        width = "100%"
       ),
 
       easyClose = TRUE,
       footer = modalButton("Close")
     )
   )
+
 })
 ```
 
+Wow
+===============================
 
+### Erm idk what to put here
+
+```{r, echo=FALSE, out.width="50%"}
+knitr::include_graphics("owen_wilson.jpg")
+```
+
+
+
+
+Time of Wow
+===================================
 
 ```{r, echo=FALSE}
 inputPanel(
   selectInput("variable", label = "Variable: ",
-              choices = c("genre.x", "rating.x", "year"), selected = "genre.x")
+              choices = c("genre", "rating", "year"), selected = "genre")
 )
 ```
-
-Column 
--------------------------
 
 ### Time of Wow in movie
 
 ```{r echo = FALSE}
 renderPlot({
-  ggplot(wow_full, aes(x = timestamp, y = .data[[input$variable]])) +
+  
+  plot2 <- wow |>
+    mutate(timestamp_seconds = as.numeric(
+        as.difftime(timestamp, format = "%H:%M:%S", units = "secs")),
+      variable_group = as.factor(.data[[input$variable]])) |>
+    filter(!is.na(timestamp_seconds),
+      !is.na(variable_group))
+    
+  ggplot(plot2, aes(x = timestamp_seconds, y = variable_group, fill = variable_group)) +
            geom_density_ridges(alpha = 0.7) +
     labs(x = "Time of WOW in the Movie",
       y = input$variable,
-      title = "Distribution of WOW Moments"
+      title = "Distribution of WOW Moments",
+      fill = input$variable
     ) +
     theme_minimal()
 })
