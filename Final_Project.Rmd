@@ -4,6 +4,7 @@ output: flexdashboard::flex_dashboard
 runtime: shiny
 ---
 
+
 ```{r global, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
@@ -58,14 +59,50 @@ observe({
 Wow
 ===============================
 
-### Erm idk what to put here
+<div style="text-align: center;">
 
-```{r, echo=FALSE, out.width="50%"}
+<p style="font-size: 20px;">
+Exploring Owen Wilson's iconic "Wow" moments across film history
+</p>
+
+</div>
+
+
+```{r, echo=FALSE, out.width="50%", fig.align="center"}
 knitr::include_graphics("owen_wilson.jpg")
 ```
 
+<div style="text-align: center;">
 
+### Background Information
 
+<p>
+For our website, we joined data from the Owen Wilson Wow API, the Open Movie Database (OMDb API), and IMDb data.
+</p>
+
+<p>
+Each record in the Owen Wilson Wow API includes the movie, release year, director, character, exact timestamp of the wow, surrounding dialogue, number of wows in the movie, poster image, and hosted video and audio clips.
+</p>
+
+<p>
+We joined this with IMDb data to include movies in which Owen Wilson does not say wow. We also used the OMDb API to add information about IMDb ratings, Metascores, content ratings, and movie genres.
+</p>
+
+### Sources
+
+<p>
+<a href="https://owen-wilson-wow-api.onrender.com/" target="_blank">Owen Wilson Wow API</a>
+</p>
+
+<p>
+<a href="https://omdbapi.com/" target="_blank">OMDb API</a>
+</p>
+
+<p>
+<a href="https://datasets.imdbws.com/" target="_blank">IMDb Data</a>
+</p>
+
+</div>
 
 Time of Wow
 ===================================
