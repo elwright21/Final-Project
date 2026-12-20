@@ -488,30 +488,9 @@ ggplotly(p, tooltip = "text") |>
 })
 
 ```
-```
-Just Playing around with the Wordcloud
-
-```{r echo=FALSE}
-wow_words <- wow |>
-  filter(!is.na(full_line)) |>
-  select(full_line)
-
-words <- Corpus(VectorSource(wow_words$full_line))
-
-words <- words |>
-  tm_map(content_transformer(tolower)) |>
-  tm_map(removePunctuation)
-
-wordcloud(
-  words,
-  max.words = 100,
-  random.order = FALSE,
-  colors = brewer.pal(8, "Dark2")
-)
-  
-```
 
 Conclusions
+===================
 
 ### Our Findings
 
