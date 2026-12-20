@@ -67,7 +67,7 @@ Wow
 
 <div style="text-align: center;">
 
-<p style="font-size: 20px;">
+<p style="font-size: 30px; font-weight: bold;">
 Exploring Owen Wilson's iconic "Wow" moments across film history
 </p>
 
@@ -83,18 +83,15 @@ knitr::include_graphics("owen_wilson.jpg")
 ### Background Information
 
 <p>
-For our website, we joined data from the Owen Wilson Wow API, the Open Movie Database (OMDb API), and IMDb data.
+For our website, we joined data from the Owen Wilson Wow API, the Open Movie Database (OMDb API), and IMDb data. Each record in the Owen Wilson Wow API includes the movie, release year, director, character, exact timestamp of the wow, surrounding dialogue, number of wows in the movie, poster image, and hosted video and audio clips.We joined this with IMDb data to include movies in which Owen Wilson does not say wow. We also used the OMDb API to add information about IMDb ratings, Metascores, content ratings, and movie genres.
 </p>
 
 <p>
-Each record in the Owen Wilson Wow API includes the movie, release year, director, character, exact timestamp of the wow, surrounding dialogue, number of wows in the movie, poster image, and hosted video and audio clips.
+As big fans of Owen Wilson and his signature catchphrase (“wow”), we aim to look at how his use of “wow” has changed over time.
 </p>
 
-<p>
-We joined this with IMDb data to include movies in which Owen Wilson does not say wow. We also used the OMDb API to add information about IMDb ratings, Metascores, content ratings, and movie genres.
-</p>
 
-### Sources
+### Data Sources
 
 <p>
 <a href="https://owen-wilson-wow-api.onrender.com/" target="_blank">Owen Wilson Wow API</a>
@@ -108,7 +105,23 @@ We joined this with IMDb data to include movies in which Owen Wilson does not sa
 <a href="https://datasets.imdbws.com/" target="_blank">IMDb Data</a>
 </p>
 
+### GitHub
+
+<p>
+
+Here is a link to our <a href="..." target="_blank">code</a>
+
+</p>
+
+<p style="text-align: center;">
+  <a href="https://www.youtube.com/watch?v=ZADIyAmQTWg"
+     style="font-size: 30px; font-weight: bold;">
+    WOW
+  </a>
+</p>
+
 </div>
+
 
 Time of Wow
 ===================================
