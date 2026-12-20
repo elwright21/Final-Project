@@ -59,13 +59,12 @@ observe({
 Wow
 ===============================
 
-### Erm idk what to put here
 
 ```{r, echo=FALSE, out.width="50%"}
 knitr::include_graphics("owen_wilson.jpg")
 ```
 
-
+### Background Information
 
 
 Time of Wow
@@ -101,7 +100,7 @@ renderPlot({
 })
 ```
 
-Ratings
+Rating of Wow
 ==========================
 
 Inputs {.sidebar}
