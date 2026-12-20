@@ -240,7 +240,7 @@ wow_full <- wow_full |>
       movie == "Focker-In-Law" ~ "Kevin Rawley",
       TRUE ~ character,
     ),
-    year = case_when(
+    year_cat = case_when(
       year < 2000 ~ "Before 2000",
       year >= 2000 & year < 2010 ~ "2000s",
       year >= 2010 & year < 2020 ~ "2010s",
