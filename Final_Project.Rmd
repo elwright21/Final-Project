@@ -194,3 +194,53 @@ renderPlot({
     theme_minimal()
 })
 ```
+
+Ratings
+==========================
+
+Inputs {.sidebar}
+-------------------------
+
+```{r}
+selectInput(
+  "genre",
+  "Genre",
+  choices = c("All", sort(unique(wow_full$genre.x)))
+)
+```
+
+Column
+-------------------------
+
+```{r}
+renderPlotly({
+  movies <-
+    wow_full2 |>
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating)
+
+  if(input$genre != "All"){
+    movies <-
+      movies |>
+      filter(genre == input$genre)
+  }
+
+  p <- ggplot(movies, aes(
+    x = total_wows_in_movie,
+    y = imdbRating,
+    text = paste(
+      "Movie:", movie,
+      "<br>Year:", year,
+      "<br>Total Wows:", total_wows_in_movie,
+      "<br>IMDb Rating:", imdbRating
+      ))) +
+    geom_point(size = 3, color = "steelblue") +
+    geom_smooth(method = "lm", se = FALSE, color = "red") +
+    labs(title = "Do More Wows Make a Better Movie?",
+         x = "Total Wows",
+         y = "IMDb Rating") +
+    theme_minimal()
+
+  ggplotly(p, tooltip = "text")
+  })
+```
+
