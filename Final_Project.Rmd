@@ -302,7 +302,7 @@ Inputs {.sidebar}
 selectInput(
   "genre",
   "Genre",
-  choices = c("All", sort(unique(wow_full$genre.x)))
+  choices = c("All", sort(unique(wow$genre)))
 )
 ```
 
@@ -312,7 +312,7 @@ Column
 ```{r}
 renderPlotly({
   movies <-
-    wow_full2 |>
+    wow |>
     distinct(movie, genre, year, total_wows_in_movie, imdbRating)
 
   if(input$genre != "All"){
