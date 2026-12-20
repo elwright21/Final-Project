@@ -19,6 +19,8 @@ library(plotly)
 library(tidytext)
 library(textdata)
 library(dplyr)
+library(wordcloud)
+library(tm)
 
 textdata::lexicon_afinn()
 ```
@@ -315,7 +317,7 @@ Inputs {.sidebar}
 selectInput(
   "genre",
   "Genre",
-  choices = c("All", sort(unique(wow_full$genre.x)))
+  choices = c("All", sort(unique(wow$genre)))
 )
 ```
 
@@ -325,7 +327,7 @@ Column
 ```{r}
 renderPlotly({
   movies <-
-    wow_full2 |>
+    wow |>
     distinct(movie, genre, year, total_wows_in_movie, imdbRating)
 
   if(input$genre != "All"){
@@ -353,4 +355,28 @@ renderPlotly({
   ggplotly(p, tooltip = "text")
   })
 ```
+
+Just Playing around with the Wordcloud
+========================================
+
+```{r echo=FALSE}
+wow_words <- wow |>
+  filter(!is.na(full_line)) |>
+  select(full_line)
+
+words <- Corpus(VectorSource(wow_words$full_line))
+
+words <- words |>
+  tm_map(content_transformer(tolower)) |>
+  tm_map(removePunctuation)
+
+wordcloud(
+  words,
+  max.words = 100,
+  random.order = FALSE,
+  colors = brewer.pal(8, "Dark2")
+)
+  
+```
+
 
