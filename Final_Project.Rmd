@@ -1,7 +1,10 @@
 ---
 title: "Owen Wilson"
-output:
+output: 
   flexdashboard::flex_dashboard:
+    theme:
+      version: 5
+      bootswatch: minty
     orientation: columns
     vertical_layout: scroll
 runtime: shiny
@@ -209,7 +212,7 @@ selectInput(
 
 ### Interpretation
 
-...
+These graphs examine whether the number of times Owen Wilson says “wow” is related to how movies are rated. Each point represents a movie, with the option to filter by genre. The trend line helps identify whether movies with more “wow” moments tend to receive higher or lower IMDb ratings and Metascores, showing whether his famous catchphrase is connected to overall movie reception.
 
 Row
 -------------------------
@@ -245,7 +248,10 @@ renderPlotly({
     )
   ) +
     geom_point(size = 3) +
-    geom_smooth(method = "lm", se = FALSE, color = "black", alpha = 0.5) +
+    geom_smooth(aes(group = 1), 
+                method = "lm", 
+                se = FALSE, 
+                color = scales::alpha("black", 0.5)) +
     labs(
       title = "IMDb Rating vs Total Wows",
       x = "Total Wows",
@@ -289,7 +295,10 @@ renderPlotly({
     )
   ) +
     geom_point(size = 3) +
-    geom_smooth(method = "lm", se = FALSE, color = "black", alpha = 0.5) +
+    geom_smooth(aes(group = 1), 
+                method = "lm", 
+                se = FALSE, 
+                color = scales::alpha("black", 0.5)) +
     labs(
       title = "Metascore vs Total Wows",
       x = "Total Wows",
