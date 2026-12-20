@@ -488,3 +488,33 @@ ggplotly(p, tooltip = "text") |>
 })
 
 ```
+```
+Just Playing around with the Wordcloud
+
+```{r echo=FALSE}
+wow_words <- wow |>
+  filter(!is.na(full_line)) |>
+  select(full_line)
+
+words <- Corpus(VectorSource(wow_words$full_line))
+
+words <- words |>
+  tm_map(content_transformer(tolower)) |>
+  tm_map(removePunctuation)
+
+wordcloud(
+  words,
+  max.words = 100,
+  random.order = FALSE,
+  colors = brewer.pal(8, "Dark2")
+)
+  
+```
+
+Conclusions
+
+### Our Findings
+
+Short Background about Owen Wilson. 
+
+One thing about Owen Wilson many fans have latched onto, is the way he says "wow". Just one word has turned into many memes and made us question, how often does Owen Wilson actually say "wow". The answer is less than we'd originally thought. Out of the 60 movies in our datasets that he has appeared in, he says "wow" in only 28. In those 28 movies, he only says wow 90 times. So, since it is such a big meme and pop culture _, we wanted to look at if him saying "wow" has any affect on how a movie does or if how often he says "wow" changed throughout his career. 
