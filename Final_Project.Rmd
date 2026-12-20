@@ -73,7 +73,7 @@ Time of Wow
 ```{r, echo=FALSE}
 inputPanel(
   selectInput("variable", label = "Variable: ",
-              choices = c("genre", "rating", "year"), selected = "genre")
+              choices = c("genre", "rating", "year_cat"), selected = "genre")
 )
 ```
 
