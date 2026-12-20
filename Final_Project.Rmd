@@ -19,8 +19,12 @@ library(plotly)
 library(tidytext)
 library(textdata)
 library(dplyr)
+library(wordcloud)
+library(RColorBrewer)
+library(DT)
 
 textdata::lexicon_afinn()
+
 ```
 
 ```{r}
@@ -250,94 +254,191 @@ renderPlotly({
 ```
 
 Wow Sentiment
-==========================
+====================================
 
-```{r echo = FALSE}
+```{r echo=FALSE}
+# Create sentiment dataset
 sentiment <- wow |>
-  select(movie, genre, year, full_line) |>
   mutate(id = row_number()) |>
-  unnest_tokens(word, full_line) |>
+  select(
+    id,
+    movie,
+    year,
+    imdbRating,
+    total_wows_in_movie,
+    full_line
+  ) |>
+  unnest_tokens(word, full_line, drop = FALSE) |>
   inner_join(get_sentiments("afinn"), by = "word") |>
-  group_by(id, movie, genre, year) |>
-  summarize(sentiment = sum(value), .groups = "drop")
+  group_by(
+    id,
+    movie,
+    year,
+    imdbRating,
+    total_wows_in_movie
+  ) |>
+  summarize(
+    sentiment = sum(value),
+    full_line = first(full_line),
+    .groups = "drop"
+  )
+
+# Word cloud data
+words <- wow |>
+  unnest_tokens(word, full_line) |>
+  anti_join(stop_words, by = "word") |>
+  filter(!word %in% c(
+    "wow","yeah","oh","hey","uh","um"
+  )) |>
+  count(word, sort = TRUE)
 ```
 
-Inputs {.sidebar}
------------------
-```{r echo = FALSE}
+Sidebar {.sidebar}
+-------------------------------------
+
+### Interpretation
+
+The sentiment of each quote was calculated using the **AFINN sentiment lexicon**, which assigns positive and negative scores to individual words. The scores for all sentiment-bearing words in a quote are summed to create an overall sentiment score.
+
+Higher scores indicate more positive language, while lower scores indicate more negative language.
+
+The scatterplot explores how sentiment varies across movie characteristics. The word cloud shows the most common words surrounding Owen Wilson's "wow" moments, and the quote chart highlights the quotes with the highest and lowest sentiment scores.
+
+Row
+-------------------------------------
+
+### Sentiment vs. Movie Characteristics
+
+```{r echo=FALSE}
+
 selectInput(
-  "genre_sent",
-  "Genre",
-  choices = c("All", sort(unique(sentiment$genre)))
+  "xvar",
+  "X-axis:",
+  choices = c(
+    "Year" = "year",
+    "IMDb Rating" = "imdbRating",
+    "Total Wows" = "total_wows_in_movie"
+  ),
+  selected = "year",
+  width = "250px"
 )
-```
 
-```{r echo = FALSE}
-renderPlot({
+renderPlotly({
 
-  data <- sentiment
+p <- ggplot(
+  sentiment,
+  aes(
+    x = .data[[input$xvar]],
+    y = sentiment,
+    text = paste(
+      "Movie:", movie,
+      "<br>Sentiment:", sentiment,
+      "<br><br>Quote:",
+      full_line
+    )
+  )
+) +
+  geom_jitter(
+    width = .2,
+    height = .2,
+    color = "steelblue",
+    size = 3
+  ) +
+  geom_smooth(
+    method = "lm",
+    se = FALSE,
+    color = "black"
+  ) +
+  labs(
+    title = "Sentiment of Owen Wilson Quotes",
+    subtitle = "Positive scores = more positive language; negative scores = more negative language.",
+    x = input$xvar,
+    y = "Sentiment Score"
+  ) +
+  theme_minimal()
 
-  if(input$genre_sent != "All"){
-    data <- filter(data, genre == input$genre_sent)
-  }
-
-  ggplot(data, aes(sentiment)) +
-    geom_histogram(binwidth = 2, fill = "steelblue") +
-    labs(
-      title = "Sentiment of Owen Wilson Quotes",
-      x = "Sentiment Score",
-      y = "Number of Quotes"
-    ) +
-    theme_minimal()
+ggplotly(p, tooltip = "text") |>
+  layout(height = 400)
 
 })
 ```
 
-Ratings
+Row
+-------------------------------------
 
-Inputs {.sidebar}
--------------------------
+### Most Common Words
 
-```{r}
-selectInput(
-  "genre",
-  "Genre",
-  choices = c("All", sort(unique(wow$genre)))
+```{r echo=FALSE}
+
+renderPlot({
+
+par(mar = c(1,1,1,1))
+
+wordcloud(
+  words = words$word,
+  freq = words$n,
+  max.words = 75,
+  random.order = FALSE,
+  scale = c(3.5,0.8),
+  colors = brewer.pal(8,"Dark2")
 )
+
+})
 ```
 
-Column
--------------------------
+### Most Positive and Most Negative Quotes
 
-```{r}
+```{r echo=FALSE}
+
 renderPlotly({
-  movies <-
-    wow |>
-    distinct(movie, genre, year, total_wows_in_movie, imdbRating)
 
-  if(input$genre != "All"){
-    movies <-
-      movies |>
-      filter(genre == input$genre)
-  }
+top_quotes <- sentiment |>
+  arrange(desc(sentiment)) |>
+  slice_head(n = 10) |>
+  bind_rows(
+    sentiment |>
+      arrange(sentiment) |>
+      slice_head(n = 10)
+  ) |>
+  mutate(
+    label = stringr::str_trunc(full_line, 40),
+    label = reorder(label, sentiment)
+  )
 
-  p <- ggplot(movies, aes(
-    x = total_wows_in_movie,
-    y = imdbRating,
+p <- ggplot(
+  top_quotes,
+  aes(
+    x = label,
+    y = sentiment,
+    fill = sentiment,
     text = paste(
       "Movie:", movie,
-      "<br>Year:", year,
-      "<br>Total Wows:", total_wows_in_movie,
-      "<br>IMDb Rating:", imdbRating
-      ))) +
-    geom_point(size = 3, color = "steelblue") +
-    geom_smooth(method = "lm", se = FALSE, color = "red") +
-    labs(title = "Do More Wows Make a Better Movie?",
-         x = "Total Wows",
-         y = "IMDb Rating") +
-    theme_minimal()
+      "<br>Sentiment:", sentiment,
+      "<br><br>Quote:",
+      full_line
+    )
+  )
+) +
+  geom_col() +
+  coord_flip() +
+  scale_fill_gradient2(
+    low = "firebrick",
+    mid = "gray90",
+    high = "steelblue",
+    midpoint = 0
+  ) +
+  labs(
+    x = "",
+    y = "Sentiment Score"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    axis.text.y = element_text(size = 8)
+  )
 
-  ggplotly(p, tooltip = "text")
-  })
+ggplotly(p, tooltip = "text") |>
+  layout(height = 450)
+
+})
 ```
-
