@@ -1,6 +1,9 @@
 ---
 title: "Owen Wilson"
-output: flexdashboard::flex_dashboard
+output:
+  flexdashboard::flex_dashboard:
+    orientation: columns
+    vertical_layout: scroll
 runtime: shiny
 ---
 
@@ -271,7 +274,6 @@ Wow Sentiment
 ====================================
 
 ```{r echo=FALSE}
-# Create sentiment dataset
 sentiment <- wow |>
   mutate(id = row_number()) |>
   select(
@@ -282,8 +284,15 @@ sentiment <- wow |>
     total_wows_in_movie,
     full_line
   ) |>
-  unnest_tokens(word, full_line, drop = FALSE) |>
-  inner_join(get_sentiments("afinn"), by = "word") |>
+  unnest_tokens(
+    word,
+    full_line,
+    drop = FALSE
+  ) |>
+  inner_join(
+    get_sentiments("afinn"),
+    by = "word"
+  ) |>
   group_by(
     id,
     movie,
@@ -297,28 +306,38 @@ sentiment <- wow |>
     .groups = "drop"
   )
 
-# Word cloud data
+
 words <- wow |>
+  filter(!is.na(full_line)) |>
   unnest_tokens(word, full_line) |>
   anti_join(stop_words, by = "word") |>
-  filter(!word %in% c(
-    "wow","yeah","oh","hey","uh","um"
-  )) |>
+  filter(
+    !word %in% c(
+      "wow",
+      "yeah",
+      "oh",
+      "hey",
+      "uh",
+      "um"
+    )
+  ) |>
   count(word, sort = TRUE)
 ```
+
 
 Sidebar {.sidebar}
 -------------------------------------
 
 ### Interpretation
 
-The sentiment of each quote was calculated using the **AFINN sentiment lexicon**, which assigns positive and negative scores to individual words. The scores for all sentiment-bearing words in a quote are summed to create an overall sentiment score.
+The sentiment of each quote was calculated using the **AFINN sentiment lexicon**, which assigns positive and negative scores to individual words.
 
-Higher scores indicate more positive language, while lower scores indicate more negative language.
+The scores of all sentiment-bearing words in each quote were combined to create an overall sentiment score. Positive values indicate more positive language, while negative values indicate more negative language.
 
-The scatterplot explores how sentiment varies across movie characteristics. The word cloud shows the most common words surrounding Owen Wilson's "wow" moments, and the quote chart highlights the quotes with the highest and lowest sentiment scores.
+The scatterplot explores how sentiment varies across movie characteristics. The word cloud shows commonly used words, and the histogram highlights the quotes with the highest and lowest sentiment scores.
 
-Row
+
+Column {data-width=55}
 -------------------------------------
 
 ### Sentiment vs. Movie Characteristics
@@ -372,12 +391,14 @@ p <- ggplot(
   theme_minimal()
 
 ggplotly(p, tooltip = "text") |>
-  layout(height = 400)
+  layout(height = 550)
 
 })
+
 ```
 
-Row
+
+Column {data-width=45}
 -------------------------------------
 
 ### Most Common Words
@@ -386,18 +407,28 @@ Row
 
 renderPlot({
 
-par(mar = c(1,1,1,1))
+wow_words <- wow |>
+  filter(!is.na(full_line)) |>
+  pull(full_line)
+
+words <- Corpus(VectorSource(wow_words))
+
+words <- words |>
+  tm_map(content_transformer(tolower)) |>
+  tm_map(removePunctuation)
+
+par(mar = c(0,0,0,0))
 
 wordcloud(
-  words = words$word,
-  freq = words$n,
+  words,
   max.words = 75,
   random.order = FALSE,
-  scale = c(3.5,0.8),
+  scale = c(5,2),
   colors = brewer.pal(8,"Dark2")
 )
 
 })
+
 ```
 
 ### Most Positive and Most Negative Quotes
@@ -452,30 +483,8 @@ p <- ggplot(
   )
 
 ggplotly(p, tooltip = "text") |>
-  layout(height = 450)
+  layout(height = 350)
 
 })
+
 ```
-Just Playing around with the Wordcloud
-
-```{r echo=FALSE}
-wow_words <- wow |>
-  filter(!is.na(full_line)) |>
-  select(full_line)
-
-words <- Corpus(VectorSource(wow_words$full_line))
-
-words <- words |>
-  tm_map(content_transformer(tolower)) |>
-  tm_map(removePunctuation)
-
-wordcloud(
-  words,
-  max.words = 100,
-  random.order = FALSE,
-  colors = brewer.pal(8, "Dark2")
-)
-  
-```
-
-
