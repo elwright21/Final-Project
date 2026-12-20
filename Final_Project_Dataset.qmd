@@ -238,8 +238,16 @@ wow_full <- wow_full |>
       movie == "Runner" ~ "Ben Bishop",
       movie == "Rolling Loud" ~ "Hank",
       movie == "Focker-In-Law" ~ "Kevin Rawley",
-      TRUE ~ character
-    )
+      TRUE ~ character,
+    ),
+    year = case_when(
+      year < 2000 ~ "Before 2000",
+      year >= 2000 & year < 2010 ~ "2000s",
+      year >= 2010 & year < 2020 ~ "2010s",
+      year >= 2020 ~ "2020s",
+      TRUE ~ NA_character_
+    ),
+    genre = word(genre, 1, sep = ",")
   )
 
 write_csv(wow_full, "wow_full.csv")
