@@ -14,6 +14,7 @@ library(tidycensus)
 library(flexdashboard)
 library(ggridges)
 library(ggplot2)
+library(plotly)
 ```
 
 ```{r}
@@ -73,7 +74,7 @@ Time of Wow
 ```{r, echo=FALSE}
 inputPanel(
   selectInput("variable", label = "Variable: ",
-              choices = c("genre", "rating", "year"), selected = "genre")
+              choices = c("genre", "rating", "year_cat"), selected = "genre")
 )
 ```
 
@@ -98,4 +99,53 @@ renderPlot({
     ) +
     theme_minimal()
 })
+```
+
+Ratings
+==========================
+
+Inputs {.sidebar}
+-------------------------
+
+```{r echo = FALSE}
+selectInput(
+  "genre",
+  "Genre",
+  choices = c("All", sort(unique(wow$genre)))
+)
+```
+
+Column
+-------------------------
+
+```{r echo = FALSE}
+renderPlotly({
+  movies <-
+    wow |>
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating)
+
+  if(input$genre != "All"){
+    movies <-
+      movies |>
+      filter(genre == input$genre)
+  }
+
+  p <- ggplot(movies, aes(
+    x = total_wows_in_movie,
+    y = imdbRating,
+    text = paste(
+      "Movie:", movie,
+      "<br>Year:", year,
+      "<br>Total Wows:", total_wows_in_movie,
+      "<br>IMDb Rating:", imdbRating
+      ))) +
+    geom_point(size = 3, color = "steelblue") +
+    geom_smooth(method = "lm", se = FALSE, color = "red") +
+    labs(title = "Do More Wows Make a Better Movie?",
+         x = "Total Wows",
+         y = "IMDb Rating") +
+    theme_minimal()
+
+  ggplotly(p, tooltip = "text")
+  })
 ```
