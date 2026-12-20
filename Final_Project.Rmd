@@ -125,7 +125,12 @@ for(i in 1:nrow(movies)) {
     genre = details$Genre,
     actors = details$Actors,
     Metascore = as.numeric(details$Metascore),
-    imdbRating = as.numeric(details$imdbRating)
+    imdbRating = as.numeric(details$imdbRating),
+    imdbID = details$imdbID,
+    rottenTomatoes = details$Ratings |>
+  keep(\(x) x$Source == "Rotten Tomatoes") |>
+  map_chr(\(x) x$Value) |>
+  first(default = NA_character_)
   ))
 }
 ```

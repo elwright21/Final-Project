@@ -2,3 +2,7 @@
 .Rhistory
 .RData
 .Ruserdata
+.Rhistory
+.RDataTmp
+.Rproj.user/
+title.principals.tsv.gz
