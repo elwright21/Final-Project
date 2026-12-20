@@ -10,9 +10,10 @@ library(ggridges)
 library(tidyverse)
 library(dplyr)
 library(lubridate)
+library(plotly)
+library(stringr)
 
 wow_full <- read.csv("~/Documents/DATA SCIENCE 264/Projects/final_project/wow_full.csv")
-
 
 ```
 
@@ -40,77 +41,59 @@ wow_full2 <- wow_full |>
   ) |>
   mutate(
     movie_duration_seconds = period_to_seconds(hms(movie_duration)),
-    timestamp_seconds = period_to_seconds(hms(timestamp))
-  )
+    timestamp_seconds = period_to_seconds(hms(timestamp)),
+    genre = str_split(genre, ",\\s*")
+  ) |>
+  unnest(genre)
 
 ```
 
-Career
-=====================================
+Ratings
+==========================
 
-Column
--------------------------------------
-
-### Average Wows by Year
+Inputs {.sidebar}
+-------------------------
 
 ```{r}
-
-wow_full |>
-  distinct(movie, year, total_wows_in_movie) |>
-  group_by(year) |>
-  summarize(average = mean(total_wows_in_movie)) |>
-ggplot(aes(x = year, y = average)) +
-    geom_point() +
-    geom_line()
-
+selectInput(
+  "genre",
+  "Genre",
+  choices = c("All", sort(unique(wow_full$genre.x)))
+)
 ```
 
 Column
--------------------------------------
-
-### Total Wows by Year
+-------------------------
 
 ```{r}
+renderPlotly({
+  movies <-
+    wow_full2 |>
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating)
 
-wow_full |>
-  distinct(movie, year, total_wows_in_movie) |>
-  group_by(year) |>
-  summarize(total = sum(total_wows_in_movie)) |>
-ggplot(aes(x = year, y = total)) +
-  geom_col()
+  if(input$genre != "All"){
+    movies <-
+      movies |>
+      filter(genre == input$genre)
+  }
 
+  p <- ggplot(movies, aes(
+    x = total_wows_in_movie,
+    y = imdbRating,
+    text = paste(
+      "Movie:", movie,
+      "<br>Year:", year,
+      "<br>Total Wows:", total_wows_in_movie,
+      "<br>IMDb Rating:", imdbRating
+      ))) +
+    geom_point(size = 3, color = "steelblue") +
+    geom_smooth(method = "lm", se = FALSE, color = "red") +
+    labs(title = "Do More Wows Make a Better Movie?",
+         x = "Total Wows",
+         y = "IMDb Rating") +
+    theme_minimal()
+
+  ggplotly(p, tooltip = "text")
+  })
 ```
 
-
-Movie Success
-=====================================
-
-Column
--------------------------------------
-
-### IMDb Rating vs Wows
-
-```{r}
-
-wow_full |>
-  distinct(movie, total_wows_in_movie, imdbRating) |>
-ggplot(aes(x = total_wows_in_movie, y = imdbRating)) +
-  geom_point() +
-  geom_smooth(method = "lm", se = FALSE)
-
-```
-
-Column
--------------------------------------
-
-### Metascore vs Wows
-
-```{r}
-
-wow_full |>
-  distinct(movie, total_wows_in_movie, Metascore) |>
-ggplot(aes(x = total_wows_in_movie, y = Metascore)) +
-  geom_point() +
-  geom_smooth(method = "lm", se = FALSE)
-
-```
