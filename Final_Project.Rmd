@@ -14,6 +14,12 @@ library(tidycensus)
 library(flexdashboard)
 library(ggridges)
 library(ggplot2)
+library(plotly)
+library(tidytext)
+library(textdata)
+library(dplyr)
+
+textdata::lexicon_afinn()
 ```
 
 ```{r}
@@ -58,12 +64,12 @@ observe({
 Wow
 ===============================
 
+
 ```{r, echo=FALSE, out.width="50%"}
 knitr::include_graphics("owen_wilson.jpg")
 ```
 
 ### Background Information
-
 
 
 Time of Wow
@@ -72,7 +78,7 @@ Time of Wow
 ```{r, echo=FALSE}
 inputPanel(
   selectInput("variable", label = "Variable: ",
-              choices = c("genre", "rating", "year"), selected = "genre")
+              choices = c("genre", "rating", "year_cat"), selected = "genre")
 )
 ```
 
@@ -98,3 +104,155 @@ renderPlot({
     theme_minimal()
 })
 ```
+
+
+Rating of Wow
+==========================
+
+Inputs {.sidebar}
+-------------------------
+
+```{r echo=FALSE}
+selectInput(
+  "genre",
+  "Genre",
+  choices = c("All", sort(unique(wow$genre)))
+)
+```
+
+Row
+-------------------------
+
+### IMDb Rating
+
+```{r echo=FALSE}
+renderPlotly({
+
+  movies <-
+    wow |>
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore)
+
+  if(input$genre != "All"){
+    movies <-
+      movies |>
+      filter(genre == input$genre)
+  }
+
+  p <- ggplot(
+    movies,
+    aes(
+      x = total_wows_in_movie,
+      y = imdbRating,
+      color = genre,
+      text = paste(
+        "Movie:", movie,
+        "<br>Year:", year,
+        "<br>Genre:", genre,
+        "<br>Total Wows:", total_wows_in_movie,
+        "<br>IMDb Rating:", imdbRating
+      )
+    )
+  ) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = FALSE, color = "black", alpha = 0.5) +
+    labs(
+      title = "IMDb Rating vs Total Wows",
+      x = "Total Wows",
+      y = "IMDb Rating"
+    ) +
+    theme_minimal()
+
+  ggplotly(p, tooltip = "text")
+
+})
+```
+
+### Metascore
+
+```{r echo=FALSE}
+renderPlotly({
+
+  movies <-
+    wow |>
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore)
+
+  if(input$genre != "All"){
+    movies <-
+      movies |>
+      filter(genre == input$genre)
+  }
+
+  p <- ggplot(
+    movies,
+    aes(
+      x = total_wows_in_movie,
+      y = Metascore,
+      color = genre,
+      text = paste(
+        "Movie:", movie,
+        "<br>Year:", year,
+        "<br>Genre:", genre,
+        "<br>Total Wows:", total_wows_in_movie,
+        "<br>Metascore:", Metascore
+      )
+    )
+  ) +
+    geom_point(size = 3) +
+    geom_smooth(method = "lm", se = FALSE, color = "black", alpha = 0.5) +
+    labs(
+      title = "Metascore vs Total Wows",
+      x = "Total Wows",
+      y = "Metascore"
+    ) +
+    theme_minimal()
+
+  ggplotly(p, tooltip = "text")
+
+})
+```
+
+Wow Sentiment
+==========================
+
+```{r echo = FALSE}
+sentiment <- wow |>
+  select(movie, genre, year, full_line) |>
+  mutate(id = row_number()) |>
+  unnest_tokens(word, full_line) |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(id, movie, genre, year) |>
+  summarize(sentiment = sum(value), .groups = "drop")
+```
+
+Inputs {.sidebar}
+-----------------
+```{r echo = FALSE}
+selectInput(
+  "genre_sent",
+  "Genre",
+  choices = c("All", sort(unique(sentiment$genre)))
+)
+```
+
+```{r echo = FALSE}
+renderPlot({
+
+  data <- sentiment
+
+  if(input$genre_sent != "All"){
+    data <- filter(data, genre == input$genre_sent)
+  }
+
+  ggplot(data, aes(sentiment)) +
+    geom_histogram(binwidth = 2, fill = "steelblue") +
+    labs(
+      title = "Sentiment of Owen Wilson Quotes",
+      x = "Sentiment Score",
+      y = "Number of Quotes"
+    ) +
+    theme_minimal()
+
+})
+```
+
+
