@@ -8,7 +8,6 @@ format: html
 
 library(tidyverse)
 library(stringr)
-library(httr2)
 library(httr)
 library(tidycensus)
 library(readr)
@@ -51,7 +50,7 @@ get_wows <- function() {
   #GET request to the API
   response <- GET(url)
   #convert API response into a list of R objects
-  details <- content(response, "parsed")
+  details <- httr::content(response, "parsed")
   #return the retrieved data
   return(details)
 }
@@ -133,7 +132,7 @@ for(i in 1:nrow(ow_movies)) {
     )
   )
 
-  details <- content(onemovie, "parsed")
+  details <- httr::content(onemovie, as = "parsed")
 
   if(details$Response == "True") {
 
@@ -252,6 +251,7 @@ wow_full <- wow_full |>
 
 write_csv(wow_full, "wow_full.csv")
 ```
+
 
 
 >> Cars - 6 wows?
