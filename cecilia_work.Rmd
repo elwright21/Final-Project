@@ -97,3 +97,48 @@ renderPlotly({
   })
 ```
 
+When WOW?
+==========================
+
+Inputs {.sidebar}
+-------------------------
+
+```{r}
+selectInput(
+  "movie",
+  "Movie",
+  choices = sort(unique(wow_full$movie))
+)
+```
+
+Column
+-------------------------
+
+```{r}
+renderPlot({
+
+  wow_full |>
+    mutate(
+      timestamp_seconds = period_to_seconds(hms(timestamp))
+    ) |>
+    filter(movie == input$movie) |>
+    ggplot(aes(x = timestamp_seconds, y = 1)) +
+    geom_point(size = 4, color = "steelblue") +
+    geom_text(
+      aes(label = current_wow_in_movie),
+      nudge_y = 0.05
+    ) +
+    labs(
+      title = paste("When Owen Says 'Wow' in", input$movie),
+      x = "Seconds Into Movie",
+      y = NULL
+    ) +
+    theme_minimal() +
+    theme(
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank(),
+      panel.grid.major.y = element_blank(),
+      panel.grid.minor = element_blank()
+    )
+
+})
