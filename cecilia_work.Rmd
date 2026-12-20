@@ -4,103 +4,96 @@ output: flexdashboard::flex_dashboard
 runtime: shiny
 ---
 
-```{r}
+```{r, include=FALSE}
 library(ggplot2)
 library(ggridges)
 library(tidyverse)
 library(dplyr)
+library(lubridate)
+library(plotly)
+library(stringr)
 
 wow_full <- read.csv("~/Documents/DATA SCIENCE 264/Projects/final_project/wow_full.csv")
 
-view(wow_full)
 ```
 
-Owen Wilson Graph 2 (Rating)
+```{r, include=FALSE}
+#cleaning 
+
+wow_full |>
+  filter(is.na(as.numeric(str_remove(movie_duration, " min")))) |>
+  select(movie, movie_duration)
+
+wow_full2 <- wow_full |>
+  rename(
+    genre = genre.x,
+    rating = rating.x,
+    imdbRating = imdbRating.x,
+    Metascore = Metascore.x,
+    actors = actors.x
+  ) |>
+  select(
+    -genre.y,
+    -rating.y,
+    -imdbRating.y,
+    -Metascore.y,
+    -actors.y
+  ) |>
+  mutate(
+    movie_duration_seconds = period_to_seconds(hms(movie_duration)),
+    timestamp_seconds = period_to_seconds(hms(timestamp)),
+    genre = str_split(genre, ",\\s*")
+  ) |>
+  unnest(genre)
+
+```
+
+Ratings
 ==========================
 
 Inputs {.sidebar}
 -------------------------
 
-```{r, echo=FALSE}
-library(stats)
-
- 
-inputPanel(
-  selectInput("yaxis", label = "y-axis variable:",
-    choices = c("Metascore" = "Metascore.x",
-                "Imdb Rating" = "imdbRating.x")))
-
+```{r}
+selectInput(
+  "genre",
+  "Genre",
+  choices = c("All", sort(unique(wow_full$genre.x)))
+)
 ```
 
-Column 
+Column
 -------------------------
 
-```{r, echo = FALSE}
-renderPlot({
-  wow_full |>
-  ggplot(aes(x = total_wows_in_movie, y = .data[[input$yaxis]])) +
-  geom_point() + 
-  labs(x = "Total Number of Wow's in Movie")
-}) 
+```{r}
+renderPlotly({
+  movies <-
+    wow_full2 |>
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating)
 
+  if(input$genre != "All"){
+    movies <-
+      movies |>
+      filter(genre == input$genre)
+  }
+
+  p <- ggplot(movies, aes(
+    x = total_wows_in_movie,
+    y = imdbRating,
+    text = paste(
+      "Movie:", movie,
+      "<br>Year:", year,
+      "<br>Total Wows:", total_wows_in_movie,
+      "<br>IMDb Rating:", imdbRating
+      ))) +
+    geom_point(size = 3, color = "steelblue") +
+    geom_smooth(method = "lm", se = FALSE, color = "red") +
+    labs(title = "Do More Wows Make a Better Movie?",
+         x = "Total Wows",
+         y = "IMDb Rating") +
+    theme_minimal()
+
+  ggplotly(p, tooltip = "text")
+  })
 ```
 
-Owen Wilson
-==========================
-
-Inputs {.sidebar}
--------------------------
-
-```{r, echo=FALSE}
-library(stats)
-
- 
-inputPanel(
-  selectInput("xaxis", label = "x-axis variable:",
-    choices = c("Year" = "year",
-                "Movie Duration" = "movie_duration")))
-
-```
-
-Column 
--------------------------
-
-```{r, echo = FALSE}
-renderPlot({
-  wow_full |>
-  ggplot(aes(x = .data[[input$xaxis]], y = total_wows_in_movie)) +
-  geom_point() + 
-  labs(y = "Total Number of Wow's in Movie")
-}) 
-
-```
-
-Owen Wilson 3
-==========================
-
-Inputs {.sidebar}
--------------------------
-
-```{r, echo=FALSE}
-library(stats)
-
- 
-inputPanel(
-  selectInput("yaxis", label = "y-axis variable:",
-    choices = c("First Wow In Movie" = "timestamp")))
-
-```
-
-Column 
--------------------------
-
-```{r, echo = FALSE}
-renderPlot({
-  wow_full |>
-    filter(current_wow_in_movie == 1) |>
-  ggplot(aes(x = total_wows_in_movie, y = .data[[input$yaxis]])) +
-  geom_point() + 
-  labs(x = "Total Number of Wow's in Movie")
-}) 
-
-```
