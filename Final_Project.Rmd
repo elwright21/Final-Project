@@ -131,12 +131,25 @@ Here is a link to our <a href="..." target="_blank">code</a>
 Time of Wow
 ===================================
 
+Sidebar {.sidebar}
+-------------------------------------
+
 ```{r, echo=FALSE}
 inputPanel(
   selectInput("variable", label = "Variable: ",
-              choices = c("genre", "rating", "year_cat"), selected = "genre")
+              choices = c("Genre" = "genre","Rating" = "rating", "Release Year" = "year_cat"), selected = "genre")
 )
 ```
+
+### Interpretation
+
+This graph explores when Owen Wilson says "WOW" throughout his movies and how the timing of these moments differs across movie genres, ratings, and release years. Each ridge represents the distribution of Wow moments within a particular category.
+
+...
+
+
+Row
+-----------------------------------
 
 ### Time of Wow in movie
 
@@ -144,17 +157,32 @@ inputPanel(
 renderPlot({
   
   plot2 <- wow |>
-    mutate(timestamp_seconds = as.numeric(
-        as.difftime(timestamp, format = "%H:%M:%S", units = "secs")),
-      variable_group = as.factor(.data[[input$variable]])) |>
-    filter(!is.na(timestamp_seconds),
-      !is.na(variable_group))
+  mutate(
+    timestamp_seconds = as.numeric(
+      as.difftime(timestamp, format = "%H:%M:%S", units = "secs")
+    ),
+    variable_group = as.factor(.data[[input$variable]])
+  ) |>
+  filter(
+    !is.na(timestamp_seconds),
+    !is.na(variable_group)
+  ) |>
+  mutate(
+    variable_group = if(input$variable == "year_cat") {
+      factor(
+        variable_group,
+        levels = c("Before 2000", "2000s", "2010s", "2020s")
+      )
+    } else {
+      variable_group
+    }
+  )
     
   ggplot(plot2, aes(x = timestamp_seconds, y = variable_group, fill = variable_group)) +
            geom_density_ridges(alpha = 0.7) +
     labs(x = "Time of WOW in the Movie",
       y = input$variable,
-      title = "Distribution of WOW Moments",
+      title = "When Does Owen Wilson Say WOW?",
       fill = input$variable
     ) +
     theme_minimal()
@@ -175,6 +203,10 @@ selectInput(
   choices = c("All", sort(unique(wow$genre)))
 )
 ```
+
+### Interpretation
+
+...
 
 Row
 -------------------------

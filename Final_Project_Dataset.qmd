@@ -246,6 +246,7 @@ wow_full <- wow_full |>
       year >= 2020 ~ "2020s",
       TRUE ~ NA_character_
     ),
+    year_cat = factor(year_cat, levels = c("Before 2000", "2000s", "2010s", "2020s")),
     genre = word(genre, 1, sep = ",")
   )
 
