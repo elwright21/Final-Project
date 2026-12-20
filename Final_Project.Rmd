@@ -234,25 +234,3 @@ selectInput(
 )
 ```
 
-```{r echo = FALSE}
-renderPlot({
-
-  data <- sentiment
-
-  if(input$genre_sent != "All"){
-    data <- filter(data, genre == input$genre_sent)
-  }
-
-  ggplot(data, aes(sentiment)) +
-    geom_histogram(binwidth = 2, fill = "steelblue") +
-    labs(
-      title = "Sentiment of Owen Wilson Quotes",
-      x = "Sentiment Score",
-      y = "Number of Quotes"
-    ) +
-    theme_minimal()
-
-})
-```
-
-
