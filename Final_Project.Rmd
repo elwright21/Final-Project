@@ -89,7 +89,18 @@ Exploring Owen Wilson's iconic "Wow" moments across film history
 knitr::include_graphics("owen_wilson.jpg")
 ```
 
-<div style="text-align: center;">
+<div style="max-width: 900px; margin: auto; text-align: center;">
+
+### Why Owen Wilson?
+
+<p>
+Owen Wilson is known for many things throughout his acting career, but one of the most recognizable things about him is how he says "Wow". Such a simple word has become a popular meme and a memorable part of his time on screen. 
+
+Since the phrase is so recognizable, we wanted to look at actually how often Owen Wilson says "Wow" in his movies. Is it as common as people think? Has the frequency changed throughout his career? And does the number of Wows have any relationship with how well a movie is rated?
+
+These questions inspired us to explore Owen Wilson's film career through data.
+
+</p>
 
 ### Background Information
 
@@ -147,17 +158,15 @@ inputPanel(
 )
 ```
 
-### Interpretation
+### Description
 
 This graph explores when Owen Wilson says "WOW" throughout his movies and how the timing of these moments differs across movie genres, ratings, and release years. Each ridge represents the distribution of Wow moments within a particular category.
-
-...
 
 
 Row
 -----------------------------------
 
-### Time of Wow in movie
+### When Does Owen Wilson Say WOW?
 
 ```{r echo = FALSE}
 renderPlot({
@@ -188,7 +197,6 @@ renderPlot({
            geom_density_ridges(alpha = 0.7) +
     labs(x = "Time of WOW in the Movie",
       y = input$variable,
-      title = "When Does Owen Wilson Say WOW?",
       fill = input$variable
     ) +
     theme_minimal()
@@ -210,7 +218,7 @@ selectInput(
 )
 ```
 
-### Interpretation
+### Description
 
 These graphs examine whether the number of times Owen Wilson says “wow” is related to how movies are rated. Each point represents a movie, with the option to filter by genre. The trend line helps identify whether movies with more “wow” moments tend to receive higher or lower IMDb ratings and Metascores, showing whether his famous catchphrase is connected to overall movie reception.
 
@@ -369,7 +377,7 @@ words <- wow |>
 Sidebar {.sidebar}
 -------------------------------------
 
-### Interpretation
+### Description
 
 The sentiment of each quote was calculated using the **AFINN sentiment lexicon**, which assigns positive and negative scores to individual words.
 
@@ -537,4 +545,10 @@ Conclusions
 
 Short Background about Owen Wilson. 
 
-One thing about Owen Wilson many fans have latched onto, is the way he says "wow". Just one word has turned into many memes and made us question, how often does Owen Wilson actually say "wow". The answer is less than we'd originally thought. Out of the 60 movies in our datasets that he has appeared in, he says "wow" in only 28. In those 28 movies, he only says wow 90 times. So, since it is such a big meme and pop culture _, we wanted to look at if him saying "wow" has any affect on how a movie does or if how often he says "wow" changed throughout his career. 
+One thing about Owen Wilson many fans have latched onto, is the way he says "wow". Just one word has become a recognizable part of pop culture and a meme, which made us question, how often does Owen Wilson actually say "wow"? 
+
+The answer is less than we'd originally thought. After combining data from our 3 sources, we had 60 movies that Owen Wilson acted in. Suprisingly, he says wow in only 28 of those movies and, in total, says wow 90 times. 
+
+We wanted to explore whether the timing of these moments has changed throughout his career, whether certain movie genres or ratings are associated with more Wow moments, and whether the number of Wows has any relationship with how well a movie is rated.
+
+
