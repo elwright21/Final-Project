@@ -13,6 +13,7 @@ runtime: shiny
 
 ```{r global, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
+#loading packages needed
 library(tidyverse)
 library(stringr)
 library(httr2)
@@ -30,6 +31,7 @@ library(RColorBrewer)
 library(DT)
 library(tm)
 
+#for sentiment analysis
 textdata::lexicon_afinn()
 
 ```
@@ -37,6 +39,8 @@ textdata::lexicon_afinn()
 ```{r}
 #| include: FALSE
 
+#read in full dataset
+#cleaning was done in Final_Project_Dataset.qmd
 wow <- read.csv("wow_full.csv")
 ```
 
@@ -44,19 +48,26 @@ wow <- read.csv("wow_full.csv")
 library(shiny)
 library(htmltools)
 
-observe({
+#random video popup
+#while the app is running, every 30 seconds a new clip of Owen Wilson saying wow from our dataset plays
 
+observe({
+  # makes it pop up every 30 seconds 
   invalidateLater(30000, session)
 
+  #selects a random video link from the dataset
   random_wow <- wow |>
     filter(!is.na(video), video != "") |>
     distinct(movie, video) |>
     slice_sample(n = 1)
 
+  #create popup with the selected video
   showModal(
     modalDialog(
+      # title says what movie the video is from
       title = paste("Random WOW:", random_wow$movie[1]),
 
+      # embeds playback controls for the video
       tags$video(
         src = random_wow$video[1],
         type = "video/mp4",
@@ -65,6 +76,7 @@ observe({
         width = "100%"
       ),
 
+      # allows user to close the popup window
       easyClose = TRUE,
       footer = modalButton("Close")
     )
@@ -86,6 +98,7 @@ Exploring Owen Wilson's iconic "Wow" moments across film history
 
 
 ```{r, echo=FALSE, out.width="50%", fig.align="center"}
+# display picture of Owen Wilson on title page
 knitr::include_graphics("owen_wilson.jpg")
 ```
 
@@ -107,11 +120,6 @@ These questions inspired us to explore Owen Wilson's film career through data.
 <p>
 For our website, we joined data from the Owen Wilson Wow API, the Open Movie Database (OMDb API), and IMDb data. Each record in the Owen Wilson Wow API includes the movie, release year, director, character, exact timestamp of the wow, surrounding dialogue, number of wows in the movie, poster image, and hosted video and audio clips.We joined this with IMDb data to include movies in which Owen Wilson does not say wow. We also used the OMDb API to add information about IMDb ratings, Metascores, content ratings, and movie genres.
 </p>
-
-<p>
-As big fans of Owen Wilson and his signature catchphrase (“wow”), we aim to look at how his use of “wow” has changed over time and if him saying "wow" has an effect on how well a movie does.
-</p>
-
 
 ### Data Sources
 
@@ -152,6 +160,8 @@ Sidebar {.sidebar}
 -------------------------------------
 
 ```{r, echo=FALSE}
+# Dropdown menu so user can select variable on the y axis of the graph
+# splits up the graph based on genre of the movie (Action, Comedy, etc.), Rating (G, PG, PG-13, R), and release year (Before 2000, 2000s, 2010s)
 inputPanel(
   selectInput("variable", label = "Variable: ",
               choices = c("Genre" = "genre","Rating" = "rating", "Release Year" = "year_cat"), selected = "genre")
@@ -169,21 +179,22 @@ Row
 ### When Does Owen Wilson Say WOW?
 
 ```{r echo = FALSE}
+# creates a ridge plot showing when Owen Wilson says "Wow" in movies based on the user input from the dropdown menu
 renderPlot({
   
   plot2 <- wow |>
-  mutate(
-    timestamp_seconds = as.numeric(
-      as.difftime(timestamp, format = "%H:%M:%S", units = "secs")
-    ),
-    variable_group = as.factor(.data[[input$variable]])
-  ) |>
-  filter(
-    !is.na(timestamp_seconds),
-    !is.na(variable_group)
-  ) |>
-  mutate(
-    variable_group = if(input$variable == "year_cat") {
+    mutate(
+      # Convert timestamps into minutes
+      timestamp_minutes = as.numeric(
+        as.difftime(timestamp, format = "%H:%M:%S", units = "secs")) / 60,
+      # group movies based on user selected variable
+      variable_group = as.factor(.data[[input$variable]])
+    ) |>
+  #remove missing values
+  filter(!is.na(timestamp_minutes), 
+    !is.na(variable_group)) |>
+  # put year categories in the correct order
+  mutate(variable_group = if(input$variable == "year_cat") {
       factor(
         variable_group,
         levels = c("Before 2000", "2000s", "2010s", "2020s")
@@ -192,8 +203,9 @@ renderPlot({
       variable_group
     }
   )
-    
-  ggplot(plot2, aes(x = timestamp_seconds, y = variable_group, fill = variable_group)) +
+  
+  # create ridge plot
+  ggplot(plot2, aes(x = timestamp_minutes, y = variable_group, fill = variable_group)) +
            geom_density_ridges(alpha = 0.7) +
     labs(x = "Time of WOW in the Movie",
       y = input$variable,
@@ -467,7 +479,7 @@ Column {data-width=45}
 ### Most Common Words
 
 ```{r echo=FALSE}
-
+# create a word cloud showing the most frequently used words in Wow quotes 
 renderPlot({
 
 #Extract quote text for word frequency analysis
@@ -478,11 +490,10 @@ wow_words <- wow |>
 #Convert text into corpus format for cleaning
 words <- Corpus(VectorSource(wow_words))
 
+# convert text to lowercase and remove punctuation
 words <- words |>
   tm_map(content_transformer(tolower)) |>
   tm_map(removePunctuation)
-
-par(mar = c(0,0,0,0))
 
 #Generate word cloud showing most frequent words
 wordcloud(
