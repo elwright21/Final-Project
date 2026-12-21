@@ -246,7 +246,7 @@ renderPlotly({
 #Create movie-level dataset with unique movies and rating information
   movies <-
     wow |>
-    distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore)
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore, rottenTomatoes)
   
 #Filter movies based on the selected genre
   if(input$genre != "All"){
@@ -297,7 +297,7 @@ renderPlotly({
 #Create movie-level dataset with rating information
   movies <-
     wow |>
-    distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore)
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore, rottenTomatoes)
   
 #Apply genre filter if user selects a specific genre
   if(input$genre != "All"){
@@ -331,6 +331,57 @@ renderPlotly({
       title = "Metascore vs Total Wows",
       x = "Total Wows",
       y = "Metascore"
+    ) +
+    theme_minimal()
+
+#Make graph interactive with hover information
+  ggplotly(p, tooltip = "text")
+
+})
+```
+
+### Rotten Tomatoes Score
+
+```{r echo=FALSE}
+renderPlotly({
+
+#Create movie-level dataset with rating information
+  movies <-
+    wow |>
+    distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore, rottenTomatoes)
+  
+#Apply genre filter if user selects a specific genre
+  if(input$genre != "All"){
+    movies <-
+      movies |>
+      filter(genre == input$genre)
+  }
+  
+#Create scatterplot showing relationship between wows and Rotten Tomatoes Score
+  p <- ggplot(
+    movies,
+    aes(
+      x = total_wows_in_movie,
+      y = rottenTomatoes,
+      color = genre,
+      text = paste(
+        "Movie:", movie,
+        "<br>Year:", year,
+        "<br>Genre:", genre,
+        "<br>Total Wows:", total_wows_in_movie,
+        "<br>Rotten Tomatoes:", rottenTomatoes
+      )
+    )
+  ) +
+    geom_point(size = 3) + #Add movie points
+    geom_smooth(aes(group = 1), 
+                method = "lm", 
+                se = FALSE, 
+                color = scales::alpha("black", 0.5)) + #Add regression trend line
+    labs(
+      title = "Rotten Tomatoes Score vs Total Wows",
+      x = "Total Wows",
+      y = "Rotten Tomatoes Score"
     ) +
     theme_minimal()
 

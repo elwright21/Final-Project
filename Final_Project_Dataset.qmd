@@ -6,6 +6,7 @@ format: html
 ```{r}
 #| include: FALSE
 
+# Load and download packages
 library(tidyverse)
 library(stringr)
 library(httr)
@@ -17,6 +18,7 @@ library(data.table)
 ```
 
 ```{r}
+# download IMDb data
 download.file(
   "https://datasets.imdbws.com/title.principals.tsv.gz",
   "title.principals.tsv.gz",
@@ -25,6 +27,7 @@ download.file(
 ```
 
 ```{r}
+# Read the IMDb dataset and only the columns for the actors and the movies
 all_movies <- fread(
   "title.principals.tsv.gz",
   select = c("tconst", "nconst", "category"),
@@ -34,8 +37,10 @@ all_movies <- fread(
 ```
 
 ```{r}
+# store Owen Wilson's IMDb number
 owen_id <- "nm0005562"
 
+# Filter the movies where Owen Wilson is an actor
 ow_movies <- all_movies |>
   filter(nconst == owen_id, category == "actor") |>
   distinct(tconst)
@@ -87,14 +92,18 @@ make_wow_data <- function(details) {
 ```
 
 ```{r}
+# get wow information from API
 wow_details <- get_wows()
 
+# make it into a table
 wow <- make_wow_data(wow_details)
 
+# save as a csv file
 write_csv(wow, "wow.csv")
 ```
 
 ```{r}
+# create empty tibble to store information
 omdb <- tibble(
   imdbID = character(),
   rating = character(),
@@ -113,41 +122,48 @@ omdb <- tibble(
 ```
 
 ```{r}
+# read API key
 omdb_api_key <- readLines("omdb_api_key")
 ```
 
 
 ```{r}
+# Loop through all the Owen Wilson Movies found in the IMDb dataset
 for(i in 1:nrow(ow_movies)) {
 
+  # set OMDb API URL
   url <- "https://www.omdbapi.com/"
 
+  # pause between requests
   Sys.sleep(0.5)
 
-  onemovie <- GET(
-    url,
-    query = list(
-      apikey = omdb_api_key,
-      i = ow_movies$tconst[i]
-    )
-  )
+  # use movie's IMDb ID number to get movie from OMDb API
+  onemovie <- GET(url,
+    query = list(apikey = omdb_api_key,i = ow_movies$tconst[i]))
 
+  # convert API response into a list
   details <- httr::content(onemovie, as = "parsed")
 
+  # check if OMDb returned information for the movie
   if(details$Response == "True") {
 
+    # initialize Rotten Tomatoes Score as missing
     rotten <- NA_real_
 
+    # check if there is additional rating information about a movie
     if(!is.null(details$Ratings)) {
       if(length(details$Ratings) > 0) {
+        # loop through ratings to get Rotten Tomatoes Score
         for(j in 1:length(details$Ratings)) {
           if(details$Ratings[[j]]$Source == "Rotten Tomatoes") {
+            # convert score to number
             rotten <- as.numeric(str_remove(details$Ratings[[j]]$Value, "%"))
           }
         }
       }
     }
 
+    # add movie information to OMDb dataset
     omdb <- bind_rows(omdb, tibble(
       imdbID = ow_movies$tconst[i],
       rating = details$Rated,
@@ -166,6 +182,7 @@ for(i in 1:nrow(ow_movies)) {
 
   } else {
 
+    # if OMDb doesn't return information, it adds the movie with NA values
     omdb <- bind_rows(omdb, tibble(
       imdbID = ow_movies$tconst[i],
       rating = NA_character_,
@@ -187,6 +204,7 @@ for(i in 1:nrow(ow_movies)) {
 ```
 
 ```{r}
+# removes short films from dataset
 omdb <- omdb |>
   filter(type == "movie",
          !str_detect(genre, "Short"))
@@ -194,19 +212,24 @@ omdb <- omdb |>
 
 
 ```{r}
+#join OMDb and wow dataset
 wow_full <- omdb |>
   left_join(wow, by = "movie")
 
+# replace NA wow counts with 0
+# fill in missing release years from release_date
 wow_full <- wow_full |>
   mutate(current_wow_in_movie = replace_na(current_wow_in_movie, 0),
          total_wows_in_movie = replace_na(total_wows_in_movie, 0),
          year = ifelse(is.na(year), as.numeric(str_extract(release_date, "\\d{4}")),year))
 
+# remove duplicate observations for movies with 0 wows
 wow_full <- wow_full |>
   group_by(movie) |>
   filter(total_wows_in_movie != 0 | row_number() == 1) |>
   ungroup()
 
+# add missing character names
 wow_full <- wow_full |>
   mutate(
     character = case_when(
@@ -239,6 +262,7 @@ wow_full <- wow_full |>
       movie == "Focker-In-Law" ~ "Kevin Rawley",
       TRUE ~ character,
     ),
+    # group year into categories
     year_cat = case_when(
       year < 2000 ~ "Before 2000",
       year >= 2000 & year < 2010 ~ "2000s",
@@ -246,17 +270,12 @@ wow_full <- wow_full |>
       year >= 2020 ~ "2020s",
       TRUE ~ NA_character_
     ),
-    year_cat = factor(year_cat, levels = c("Before 2000", "2000s", "2010s", "2020s")),
+    # keep only the first genre listed for every movie
     genre = word(genre, 1, sep = ",")
   )
 
+# save complete and cleaned dataset to a csv
 write_csv(wow_full, "wow_full.csv")
 ```
 
 
-
->> Cars - 6 wows?
->> You, Me and Dupree - 3 wows?
->> Marley & ME - 6 wows?
->> The Royal Tenenbaums - 1
->> Starsky and Hutch - 2
