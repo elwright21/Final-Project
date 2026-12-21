@@ -211,6 +211,7 @@ Inputs {.sidebar}
 -------------------------
 
 ```{r echo=FALSE}
+#Create dropdown menu that allows users to filter by genre
 selectInput(
   "genre",
   "Genre",
@@ -229,17 +230,20 @@ Row
 
 ```{r echo=FALSE}
 renderPlotly({
-
+  
+#Create movie-level dataset with unique movies and rating information
   movies <-
     wow |>
     distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore)
-
+  
+#Filter movies based on the selected genre
   if(input$genre != "All"){
     movies <-
       movies |>
       filter(genre == input$genre)
   }
-
+  
+#Create scatterplot showing relationship between total wows and IMDb rating
   p <- ggplot(
     movies,
     aes(
@@ -255,18 +259,19 @@ renderPlotly({
       )
     )
   ) +
-    geom_point(size = 3) +
+    geom_point(size = 3) + #add each movie as a point
     geom_smooth(aes(group = 1), 
                 method = "lm", 
                 se = FALSE, 
-                color = scales::alpha("black", 0.5)) +
+                color = scales::alpha("black", 0.5)) + #Add linear regression trend line
     labs(
       title = "IMDb Rating vs Total Wows",
       x = "Total Wows",
       y = "IMDb Rating"
     ) +
     theme_minimal()
-
+  
+#Convert ggplot into an interactive plotly graph
   ggplotly(p, tooltip = "text")
 
 })
@@ -277,16 +282,19 @@ renderPlotly({
 ```{r echo=FALSE}
 renderPlotly({
 
+#Create movie-level dataset with rating information
   movies <-
     wow |>
     distinct(movie, genre, year, total_wows_in_movie, imdbRating, Metascore)
-
+  
+#Apply genre filter if user selects a specific genre
   if(input$genre != "All"){
     movies <-
       movies |>
       filter(genre == input$genre)
   }
-
+  
+#Create scatterplot showing relationship between wows and Metascore
   p <- ggplot(
     movies,
     aes(
@@ -302,11 +310,11 @@ renderPlotly({
       )
     )
   ) +
-    geom_point(size = 3) +
+    geom_point(size = 3) + #Add movie points
     geom_smooth(aes(group = 1), 
                 method = "lm", 
                 se = FALSE, 
-                color = scales::alpha("black", 0.5)) +
+                color = scales::alpha("black", 0.5)) + #Add regression trend line
     labs(
       title = "Metascore vs Total Wows",
       x = "Total Wows",
@@ -314,6 +322,7 @@ renderPlotly({
     ) +
     theme_minimal()
 
+#Make graph interactive with hover information
   ggplotly(p, tooltip = "text")
 
 })
@@ -323,8 +332,10 @@ Wow Sentiment
 ====================================
 
 ```{r echo=FALSE}
-sentiment <- wow |>
-  mutate(id = row_number()) |>
+
+#Calculate sentiment score for each Owen Wilson quote using AFINN scores
+sentiment <- wow |> 
+  mutate(id = row_number()) |> #Create unique ID for each quote
   select(
     id,
     movie,
@@ -337,11 +348,11 @@ sentiment <- wow |>
     word,
     full_line,
     drop = FALSE
-  ) |>
+  ) |> #Separate each quote into individual words
   inner_join(
     get_sentiments("afinn"),
     by = "word"
-  ) |>
+  ) |> #Match words with their sentiment values
   group_by(
     id,
     movie,
@@ -350,17 +361,18 @@ sentiment <- wow |>
     total_wows_in_movie
   ) |>
   summarize(
-    sentiment = sum(value),
+    sentiment = sum(value), #Add word-level scores into quote-level score
     full_line = first(full_line),
     .groups = "drop"
   )
 
 
+#Count the most common words used in Owen Wilson quotes
 words <- wow |>
   filter(!is.na(full_line)) |>
   unnest_tokens(word, full_line) |>
   anti_join(stop_words, by = "word") |>
-  filter(
+  filter( #Remove filler words and "wow"
     !word %in% c(
       "wow",
       "yeah",
@@ -393,6 +405,7 @@ Column {data-width=55}
 
 ```{r echo=FALSE}
 
+#Allow users to choose which movie characteristic is shown on the x-axis
 selectInput(
   "xvar",
   "X-axis:",
@@ -406,11 +419,12 @@ selectInput(
 )
 
 renderPlotly({
-
+  
+#Create scatterplot showing how sentiment changes across movie variables
 p <- ggplot(
   sentiment,
   aes(
-    x = .data[[input$xvar]],
+    x = .data[[input$xvar]], #Use selected variable for x-axis
     y = sentiment,
     text = paste(
       "Movie:", movie,
@@ -425,12 +439,11 @@ p <- ggplot(
     height = .2,
     color = "steelblue",
     size = 3
-  ) +
-  geom_smooth(
-    method = "lm",
-    se = FALSE,
-    color = "black"
-  ) +
+  ) + #Slightly spread points to reduce overlap
+  geom_smooth(aes(group = 1), 
+                method = "lm", 
+                se = FALSE, 
+                color = scales::alpha("black", 0.5)) + #Add trend line showing overall relationship
   labs(
     title = "Sentiment of Owen Wilson Quotes",
     subtitle = "Positive scores = more positive language; negative scores = more negative language.",
@@ -439,6 +452,7 @@ p <- ggplot(
   ) +
   theme_minimal()
 
+#Convert graph to interactive plotly format
 ggplotly(p, tooltip = "text") |>
   layout(height = 550)
 
@@ -456,10 +470,12 @@ Column {data-width=45}
 
 renderPlot({
 
+#Extract quote text for word frequency analysis
 wow_words <- wow |>
   filter(!is.na(full_line)) |>
   pull(full_line)
 
+#Convert text into corpus format for cleaning
 words <- Corpus(VectorSource(wow_words))
 
 words <- words |>
@@ -468,6 +484,7 @@ words <- words |>
 
 par(mar = c(0,0,0,0))
 
+#Generate word cloud showing most frequent words
 wordcloud(
   words,
   max.words = 75,
@@ -486,6 +503,7 @@ wordcloud(
 
 renderPlotly({
 
+#Select 10 quotes with highest and lowest sentiment scores
 top_quotes <- sentiment |>
   arrange(desc(sentiment)) |>
   slice_head(n = 10) |>
@@ -494,11 +512,12 @@ top_quotes <- sentiment |>
       arrange(sentiment) |>
       slice_head(n = 10)
   ) |>
-  mutate(
+  mutate( #Shorten quotes so labels fit better on the graph
     label = stringr::str_trunc(full_line, 40),
     label = reorder(label, sentiment)
   )
 
+#Create bar chart comparing positive and negative quotes
 p <- ggplot(
   top_quotes,
   aes(
@@ -513,8 +532,8 @@ p <- ggplot(
     )
   )
 ) +
-  geom_col() +
-  coord_flip() +
+  geom_col() + #Create bars based on sentiment score
+  coord_flip() + #Rotate graph for easier label reading
   scale_fill_gradient2(
     low = "firebrick",
     mid = "gray90",
@@ -531,6 +550,7 @@ p <- ggplot(
     axis.text.y = element_text(size = 8)
   )
 
+#Make chart interactive with quote information on hover
 ggplotly(p, tooltip = "text") |>
   layout(height = 350)
 
