@@ -152,6 +152,12 @@ Here is a link to our <a href="https://github.com/elwright21/Final-Project" targ
   </a>
 </p>
 
+### Authors
+
+<p> 
+Ella Wright and Cecilia Percy
+</p>
+
 </div>
 
 
