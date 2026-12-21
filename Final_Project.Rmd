@@ -443,16 +443,6 @@ words <- wow |>
   filter(!is.na(full_line)) |>
   unnest_tokens(word, full_line) |>
   anti_join(stop_words, by = "word") |>
-  filter( #Remove filler words and "wow"
-    !word %in% c(
-      "wow",
-      "yeah",
-      "oh",
-      "hey",
-      "uh",
-      "um"
-    )
-  ) |>
   count(word, sort = TRUE)
 ```
 
