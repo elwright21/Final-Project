@@ -83,7 +83,7 @@ observe({
       footer = modalButton("Close")
     )
   )
-
+ }
 })
 ```
 
