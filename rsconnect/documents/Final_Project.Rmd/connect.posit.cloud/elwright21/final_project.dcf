@@ -1,0 +1,13 @@
+name: final_project
+title: Final_Project
+username: elwright21
+account: elwright21
+server: connect.posit.cloud
+hostUrl: https://api.connect.posit.cloud/v1
+appId: 01a29909-a961-d273-ee5c-41a7856da7c7
+appGuid:
+bundleId:
+url: https://connect.posit.cloud/elwright21/content/01a29909-a961-d273-ee5c-41a7856da7c7
+version: 1
+asMultiple: FALSE
+asStatic: FALSE

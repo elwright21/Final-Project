@@ -1,0 +1,13 @@
+name: Final_Project
+title: Final_Project
+username: elwright21
+account: elwright21
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 18665530
+appGuid:
+bundleId: 12973570
+url: https://elwright21.shinyapps.io/Final_Project/
+version: 1
+asMultiple: FALSE
+asStatic: FALSE

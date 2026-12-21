@@ -18,6 +18,12 @@ library(data.table)
 ```
 
 ```{r}
+afinn <- textdata::lexicon_afinn()
+write.csv(afinn, "afinn.csv", row.names = FALSE)
+```
+
+
+```{r}
 # download IMDb data
 download.file(
   "https://datasets.imdbws.com/title.principals.tsv.gz",

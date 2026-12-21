@@ -30,10 +30,6 @@ library(wordcloud)
 library(RColorBrewer)
 library(DT)
 library(tm)
-
-#for sentiment analysis
-textdata::lexicon_afinn()
-
 ```
 
 ```{r}
@@ -42,9 +38,11 @@ textdata::lexicon_afinn()
 #read in full dataset
 #cleaning was done in Final_Project_Dataset.qmd
 wow <- read.csv("wow_full.csv")
+
+afinn <- read.csv("afinn.csv")
 ```
 
-```{r, echo=FALSE}
+```{r echo=FALSE}
 library(shiny)
 library(htmltools)
 
@@ -56,10 +54,14 @@ observe({
   invalidateLater(30000, session)
 
   #selects a random video link from the dataset
-  random_wow <- wow |>
+  available_videos <- wow |>
     filter(!is.na(video), video != "") |>
-    distinct(movie, video) |>
-    slice_sample(n = 1)
+    distinct(movie, video)
+
+  if (nrow(available_videos) > 0) {
+
+    random_wow <- available_videos |>
+      slice_sample(n = 1)
 
   #create popup with the selected video
   showModal(
@@ -413,7 +415,7 @@ sentiment <- wow |>
     drop = FALSE
   ) |> #Separate each quote into individual words
   inner_join(
-    get_sentiments("afinn"),
+    afinn,
     by = "word"
   ) |> #Match words with their sentiment values
   group_by(
@@ -533,27 +535,15 @@ Column {data-width=45}
 # create a word cloud showing the most frequently used words in Wow quotes 
 renderPlot({
 
-#Extract quote text for word frequency analysis
-wow_words <- wow |>
-  filter(!is.na(full_line)) |>
-  pull(full_line)
-
-#Convert text into corpus format for cleaning
-words <- Corpus(VectorSource(wow_words))
-
-# convert text to lowercase and remove punctuation
-words <- words |>
-  tm_map(content_transformer(tolower)) |>
-  tm_map(removePunctuation)
-
 #Generate word cloud showing most frequent words
 wordcloud(
-  words,
-  max.words = 75,
-  random.order = FALSE,
-  scale = c(5,2),
-  colors = brewer.pal(8,"Dark2")
-)
+    words$word,
+    words$n,
+    max.words = 75,
+    random.order = FALSE,
+    scale = c(5, 2),
+    colors = brewer.pal(8, "Dark2")
+  )
 
 })
 
